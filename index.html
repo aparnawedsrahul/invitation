@@ -55,13 +55,18 @@ main .pg.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.steam{animation:none}}
 #cover{perspective:1600px;transition:background-color .6s}
 #cover .pg{transform-style:preserve-3d}
-#cover.opening{background:transparent;pointer-events:none;transition:opacity .5s 2.7s;opacity:0}
+#cover.opening{background:transparent;pointer-events:none}
+.slide{position:absolute;inset:0;transition:transform 2.2s cubic-bezier(.65,0,.25,1) .1s,opacity .7s 1.6s}
+.slide img{display:block;width:100%}
+.slide.l img{clip-path:inset(0 33.1% 0 0)}.slide.r img{clip-path:inset(0 0 0 66.9%)}
+.opening .slide{opacity:0}
+.opening .slide.l{transform:translateX(-60vw)}.opening .slide.r{transform:translateX(60vw)}
 .fx svg.bird{position:absolute;inset:auto;width:6cqw;height:5cqw;overflow:visible}
 .fx svg.sit{animation:hop 2.6s ease-in-out infinite}
 .wing{transform-origin:30px 26px;animation:flap 2.6s ease-in-out infinite}
 @keyframes hop{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-2cqw)}}
 @keyframes flap{50%{transform:rotate(38deg)}}
-#cover.opening{background:transparent;pointer-events:none;opacity:0;transition:opacity 1.6s ease}
+
 #tap{position:absolute;left:66.9%;top:58.2%;transform:translateX(-50%);white-space:nowrap;background:#f7eacf;padding:.8cqw 1.4cqw;color:#736032;font:2.4cqw "American Typewriter","Courier Prime",serif;font-stretch:condensed;letter-spacing:.04em;pointer-events:none}
 #hint{position:fixed;left:50%;bottom:calc(2px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1;pointer-events:none;text-align:center;color:#fffaf0;text-shadow:0 1px 4px #3b3a10cc;font:10px/1 "American Typewriter","Courier Prime",serif;letter-spacing:.2em;transition:opacity .6s}
 #hint svg{display:block;margin:1px auto 0;width:13px;height:8px;filter:drop-shadow(0 1px 2px #3b3a10cc);animation:nudge 1.6s ease-in-out infinite}
@@ -112,7 +117,8 @@ function openDoors(){
  if(opened)return;opened=true;scrollTo(0,0);
  const cover=$("cover"),pg=cover.querySelector(".pg"),img=pg.querySelector("img"),main=document.querySelector("main");
  if(matchMedia("(prefers-reduced-motion:reduce)").matches){cover.remove();return}
- $("open").remove();
+ ["l","r"].forEach(s=>{const d=document.createElement("div");d.className="slide "+s;d.append(img.cloneNode());pg.append(d)});
+ img.style.visibility="hidden";$("open").remove();$("tap").remove();
  main.style.filter="blur(14px)";main.offsetWidth;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   cover.classList.add("opening");
@@ -123,8 +129,8 @@ function openDoors(){
 }
 function hint(){
  const el=$("hint");el.hidden=false;
- const upd=()=>el.style.opacity=scrollY+innerHeight>document.documentElement.scrollHeight-innerHeight*.5?0:1;
- addEventListener("scroll",upd,{passive:true});upd();
+ const hide=()=>{if(scrollY>20){el.style.opacity=0;removeEventListener("scroll",hide)}};
+ addEventListener("scroll",hide,{passive:true});
 }
 </script>
 </body>
