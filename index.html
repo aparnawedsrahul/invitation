@@ -61,18 +61,24 @@ main .pg.in{opacity:1;transform:none}
 .wing{transform-origin:30px 26px;animation:flap 2.6s ease-in-out infinite}
 @keyframes hop{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-2cqw)}}
 @keyframes flap{50%{transform:rotate(38deg)}}
+#cover.opening{background:transparent;pointer-events:none;opacity:0;transition:opacity 1.6s ease}
+#tap{position:absolute;left:66.9%;top:58.2%;transform:translateX(-50%);white-space:nowrap;background:#f7eacf;padding:.8cqw 1.4cqw;color:#736032;font:2.4cqw "American Typewriter","Courier Prime",serif;font-stretch:condensed;letter-spacing:.04em;pointer-events:none}
+#hint{position:fixed;left:50%;bottom:calc(2px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1;pointer-events:none;text-align:center;color:#fffaf0;text-shadow:0 1px 4px #3b3a10cc;font:10px/1 "American Typewriter","Courier Prime",serif;letter-spacing:.2em;transition:opacity .6s}
+#hint svg{display:block;margin:1px auto 0;width:13px;height:8px;filter:drop-shadow(0 1px 2px #3b3a10cc);animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(2px)}}
 </style>
 </head>
 <body>
 <audio id="song" src="song.mp3" loop preload="auto"></audio>
 <button id="mute" hidden aria-label="Music on or off" style="position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:3;width:44px;height:44px;border:0;background:none;color:#736032;opacity:.6;font-size:20px;cursor:pointer">♫</button>
-<div id="cover"><section class="pg"><img src="page1.jpg" alt="A and R seal"><button id="open" aria-label="Open invitation"></button></section>
+<div id="cover"><section class="pg"><img src="page1.jpg" alt="A and R seal"><button id="open" aria-label="Open invitation"></button><span id="tap">TAP TO OPEN</span></section>
 </div>
+<div id="hint" hidden>SCROLL<svg viewBox="0 0 16 10"><path d="M1 1l7 7 7-7" fill="none" stroke="#fffaf0" stroke-width="1.8" stroke-linecap="round"/></svg></div>
 <main>
 <section class="pg"><img src="page2.jpg" alt="We are getting married"></section>
 <section class="pg"><img src="page3.jpg?v=2" alt="Aparna weds Rahul. With immense joy and gratitude, we warmly invite you and your family to join us and bless the beginning of our new journey together. Aparna, daughter of Mr. Venu and Mrs. Padmini. Rahul, son of Mr. Raju and Mrs. Sarasamma"></section>
 <section class="pg"><img src="page4.jpg" alt="February 2027 calendar with 8 February marked. Muhurtham 12.11 to 12.35 PM"><a class="hot" id="cal" aria-label="Save to calendar" style="left:36.4%;top:39.1%;width:27.1%;height:3.6%" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Aparna+%26+Rahul+Wedding&dates=20270208T064100Z/20270208T070500Z&location=Thrippakudam+Mahadeva+Temple%2C+Vaikom"></a></section>
-<section class="pg"><img src="page5.jpg?v=3" alt="Venue: Thrippakudam Mahadeva Temple. Tap for directions"><svg class="pin" viewBox="0 0 36 54" aria-hidden="true"><path d="M18 54C8 40 0 29 0 18a18 18 0 0 1 36 0c0 11-8 22-18 36Z" fill="#736032"/><circle cx="18" cy="18" r="9" fill="#9be2fd"/></svg><span class="ripple"></span><a class="hot" aria-label="Directions to Thrippakudam Mahadeva Temple" style="left:31%;top:22.2%;width:43.5%;height:6.4%" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Thrippakudam+Mahadeva+Temple+Vaikom+Kottayam"></a></section>
+<section class="pg"><img src="page5.jpg?v=5" alt="Venue: Thrippakudam Mahadeva Temple. Tap for directions"><svg class="pin" viewBox="0 0 36 54" aria-hidden="true"><path d="M18 54C8 40 0 29 0 18a18 18 0 0 1 36 0c0 11-8 22-18 36Z" fill="#736032"/><circle cx="18" cy="18" r="9" fill="#9be2fd"/></svg><span class="ripple"></span><a class="hot" aria-label="Directions to Thrippakudam Mahadeva Temple" style="left:30%;top:22%;width:52%;height:6.8%" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Thrippakudam+Mahadeva+Temple+Vaikom+Kottayam"></a></section>
 <section class="pg"><img src="page6.jpg?v=2" alt="Looking forward to celebrating this special day with you. With love, Aparna and Rahul"><div id="count" style="top:16%"></div></section>
 </main>
 <script>
@@ -104,71 +110,22 @@ pages.forEach(p=>layer(p,[[4,0],[22,4],[48,7],[66,2],[84,9]].map(([x,d])=>`<i st
 let opened=false;
 function openDoors(){
  if(opened)return;opened=true;scrollTo(0,0);
- chirpStart();
  const cover=$("cover"),pg=cover.querySelector(".pg"),img=pg.querySelector("img"),main=document.querySelector("main");
  if(matchMedia("(prefers-reduced-motion:reduce)").matches){cover.remove();return}
- const r=img.getBoundingClientRect(),W=r.width,H=r.height,cv=document.createElement("canvas"),k=Math.min(2,devicePixelRatio||1);
- cv.width=innerWidth*k;cv.height=innerHeight*k;cv.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%";
- const c=cv.getContext("2d");c.scale(k,k);
- function path(pts){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()}
- function cut(pts,f){const out=[];pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length],a=f(p),b=f(q);if(a>=0)out.push(p);if(a*b<0){const t=a/(a-b);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}});return out}
- function leaf(x0,x1,dir,t){
-  const w=x1-x0,tilt=w*.55*Math.sin(Math.PI*t)+w*.12,fx=(w+1)-(w+1+w*.12)*t;
-  const X=u=>r.left+(dir>0?x0+u:x1-u),fold=y=>fx+tilt*(1-y/H);
-  const rect=[[0,0],[w,0],[w,H],[0,H]],side=([u,y])=>u-fold(y);
-  const flat=cut(rect,p=>-side(p)),peel=cut(rect,side),P=([u,y])=>[X(u),r.top+y];
-  if(flat.length){c.save();path(flat.map(P));c.clip();c.drawImage(img,r.left,r.top,W,H);c.restore()}
-  if(!peel.length)return;
-  const ax=fold(0),dx=fold(H)-ax,L=dx*dx+H*H;
-  const flap=peel.map(([u,y])=>{const s=((u-ax)*dx+y*H)/L;return[2*(ax+s*dx)-u,2*s*H-y]});
-  const m=fold(H/2),g=c.createLinearGradient(X(m),r.top+H/2,X(m-w*.45),r.top+H/2+w*.45*dx/H);
-  g.addColorStop(0,"#c9b384");g.addColorStop(.12,"#fffaf0");g.addColorStop(.5,"#f3e4c2");g.addColorStop(1,"#e4d0a4");
-  c.save();path(flap.map(P));c.shadowColor="rgba(50,35,5,.4)";c.shadowBlur=28*k;c.shadowOffsetX=-10*dir*k;c.fillStyle=g;c.fill();c.restore();
- }
- function draw(t){
-  c.clearRect(0,0,innerWidth,innerHeight);
-  const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,S=W*.669;
-  leaf(0,S,1,e);leaf(S,W,-1,e);
- }
- draw(0);cover.append(cv);pg.style.visibility="hidden";
- let start;
- requestAnimationFrame(function step(now){
-  start=start||now;const t=Math.min(1,(now-start)/3000);
-  draw(t);if(t<1)requestAnimationFrame(step);
- });
+ $("open").remove();
  main.style.filter="blur(14px)";main.offsetWidth;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   cover.classList.add("opening");
   main.style.transition="filter 2.8s ease-in .5s";main.style.filter="blur(0px)";
  }));
- setTimeout(()=>cover.remove(),3300);
+ setTimeout(()=>{cover.remove();hint()},2900);
  setTimeout(()=>{main.style.filter=main.style.transition=""},3600);
 }
-let ac,quiet=false;
-function chirp(){
- if(!ac||quiet||document.hidden)return;
- let t=ac.currentTime+.05;const base=2600+Math.random()*900,n=2+Math.floor(Math.random()*3);
- for(let i=0;i<n;i++,t+=.13){
-  const o=ac.createOscillator(),g=ac.createGain();
-  o.frequency.setValueAtTime(base,t);o.frequency.exponentialRampToValueAtTime(base*1.45,t+.05);o.frequency.exponentialRampToValueAtTime(base*1.1,t+.09);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025,t+.015);g.gain.exponentialRampToValueAtTime(.0005,t+.1);
-  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.11);
- }
+function hint(){
+ const el=$("hint");el.hidden=false;
+ const upd=()=>el.style.opacity=scrollY+innerHeight>document.documentElement.scrollHeight-innerHeight*.5?0:1;
+ addEventListener("scroll",upd,{passive:true});upd();
 }
-function chirpStart(){
- try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}
- const next=()=>{chirp();setTimeout(next,3500+Math.random()*4500)};setTimeout(next,1500);
-}
-$("mute").addEventListener("click",()=>{quiet=$("song").paused});
-const tint={coral:["#ee7f8c","#c9566a"],blue:["#62aee6","#3b83bf"],sun:["#f6c95a","#d39b2c"],leaf:["#94c45c","#6b9a3c"],teal:["#4fc0c8","#2f929c"]};
-function bird(color,mode,style,flip){
- const [body,dark]=tint[color];
- const legs=mode==="sit"?'<path d="M27 40v8m-3 0h6M37 40v8m-3 0h6" stroke="#6b4a32" stroke-width="1.8" fill="none" stroke-linecap="round"/>':'';
- return `<svg class="bird ${mode}" viewBox="0 0 60 50" style="${style}"><g ${flip?'transform="matrix(-1 0 0 1 60 0)"':''}>${legs}<path d="M17 27L3 19q3 7 0 9q5 1 4 7Z" fill="${dark}"/><ellipse cx="32" cy="27" rx="19" ry="15" fill="${body}"/><ellipse cx="36" cy="33" rx="11" ry="8" fill="#fff" opacity=".35"/><path d="M38 13q-1-6 3-8q0 4 2 3q0 3-1 6Z" fill="${dark}"/><circle cx="42" cy="22" r="3" fill="#3a2a20"/><circle cx="43" cy="21" r="1" fill="#fff"/><path d="M49 24l9 3l-9 4Z" fill="#f29a3a"/><circle cx="43" cy="29" r="2.2" fill="#e86a7a" opacity=".5"/><path class="wing" d="M31 24q-17-4-19 8q11 8 21-1Z" fill="${dark}"/></g></svg>`;
-}
-[
- [["coral",16,92.5],["sun",76,93.5,1]]
-].forEach((list,i)=>layer(pages[i],list.map(([c,x,y,flip],n)=>bird(c,"sit",`left:${x}%;top:${y}%;animation-delay:${n*.9+i*.3}s`,flip)).join("")));
 </script>
 </body>
 </html>
