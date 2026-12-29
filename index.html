@@ -55,14 +55,16 @@ main .pg.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.steam{animation:none}}
 #cover{perspective:1600px;transition:background-color .6s}
 #cover .pg{transform-style:preserve-3d}
-.door{position:absolute;inset:0;backface-visibility:hidden;transition:transform 1.6s cubic-bezier(.6,0,.3,1) .15s,opacity .5s 1.35s,filter 1.6s}
+.door{position:absolute;inset:0;transform-origin:0 50%;backface-visibility:hidden;transition:transform 2.6s cubic-bezier(.55,.05,.25,1),opacity .9s 1.9s}
 .door img{display:block;width:100%}
-.door.l{transform-origin:0 50%}.door.l img{clip-path:inset(0 33.1% 0 0)}
-.door.r{transform-origin:100% 50%}.door.r img{clip-path:inset(0 0 0 66.9%)}
+.door:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#fff6 75%,#0003);opacity:0;transition:opacity 1.2s}
 #cover.opening{background:transparent;pointer-events:none}
-.opening .door{opacity:0;filter:brightness(.88)}
-.opening .door.l{transform:rotateY(-105deg)}
-.opening .door.r{transform:rotateY(105deg)}
+.opening .door{transform:rotateY(-112deg);opacity:0;box-shadow:18px 0 40px #0003}
+.opening .door:after{opacity:1}
+.fx svg.bird{position:absolute;inset:auto;left:-10%;width:6cqw;height:3cqw;overflow:visible;opacity:.7;animation:fly 17s linear infinite}
+.bird path{fill:none;stroke:#6b5a3a;stroke-width:2;stroke-linecap:round;transform-origin:12px 6px;animation:flap .55s ease-in-out infinite}
+@keyframes fly{0%{transform:translate(0,0)}35%{transform:translate(42cqw,-4cqw)}70%{transform:translate(84cqw,2cqw)}100%{transform:translate(125cqw,-3cqw)}}
+@keyframes flap{50%{transform:scaleY(-.5)}}
 </style>
 </head>
 <body>
@@ -106,13 +108,36 @@ pages.forEach(p=>layer(p,[[4,0],[22,4],[48,7],[66,2],[84,9]].map(([x,d])=>`<i st
 let opened=false;
 function openDoors(){
  if(opened)return;opened=true;scrollTo(0,0);
- const cover=$("cover"),pg=cover.querySelector(".pg"),img=pg.querySelector("img");
+ chirpStart();
+ const cover=$("cover"),pg=cover.querySelector(".pg"),img=pg.querySelector("img"),main=document.querySelector("main");
  if(matchMedia("(prefers-reduced-motion:reduce)").matches){cover.remove();return}
- ["l","r"].forEach(s=>{const d=document.createElement("div");d.className="door "+s;d.append(img.cloneNode());pg.append(d)});
+ const d=document.createElement("div");d.className="door";d.append(img.cloneNode());pg.append(d);
  img.style.visibility="hidden";$("open").remove();
- requestAnimationFrame(()=>requestAnimationFrame(()=>cover.classList.add("opening")));
- setTimeout(()=>cover.remove(),2000);
+ main.style.filter="blur(14px)";main.offsetWidth;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  cover.classList.add("opening");
+  main.style.transition="filter 2.8s ease-in .5s";main.style.filter="blur(0px)";
+ }));
+ setTimeout(()=>cover.remove(),2900);
+ setTimeout(()=>{main.style.filter=main.style.transition=""},3600);
 }
+let ac,quiet=false;
+function chirp(){
+ if(!ac||quiet||document.hidden)return;
+ let t=ac.currentTime+.05;const base=2600+Math.random()*900,n=2+Math.floor(Math.random()*3);
+ for(let i=0;i<n;i++,t+=.13){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.setValueAtTime(base,t);o.frequency.exponentialRampToValueAtTime(base*1.45,t+.05);o.frequency.exponentialRampToValueAtTime(base*1.1,t+.09);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025,t+.015);g.gain.exponentialRampToValueAtTime(.0005,t+.1);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.11);
+ }
+}
+function chirpStart(){
+ try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}
+ const next=()=>{chirp();setTimeout(next,3500+Math.random()*4500)};setTimeout(next,1500);
+}
+$("mute").addEventListener("click",()=>{quiet=$("song").paused});
+pages.forEach((p,i)=>layer(p,[[9+i*2,0],[11+i*2.5,.9],[34+i,8]].map(([y,d])=>`<svg class="bird" viewBox="0 0 24 12" style="top:${y}%;animation-delay:${d-(i%3)*2}s"><path d="M0 6Q6 0 12 6Q18 0 24 6"/></svg>`).join("")));
 </script>
 </body>
 </html>
