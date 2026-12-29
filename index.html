@@ -57,18 +57,15 @@ main .pg.in{opacity:1;transform:none}
 #cover .pg{transform-style:preserve-3d}
 .door{position:absolute;inset:0;transform-origin:0 50%;backface-visibility:hidden;transition:transform 2.6s cubic-bezier(.55,.05,.25,1),opacity .9s 1.9s}
 .door img{display:block;width:100%}
-.door:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#fff6 75%,#0003);opacity:0;transition:opacity 1.2s}
+.door.l img{clip-path:inset(0 33.1% 0 0)}
+.door.r{transform-origin:100% 50%}.door.r img{clip-path:inset(0 0 0 66.9%)}
 #cover.opening{background:transparent;pointer-events:none}
-.opening .door{transform:rotateY(-112deg);opacity:0;box-shadow:18px 0 40px #0003}
-.opening .door:after{opacity:1}
-.fx svg.bird{position:absolute;inset:auto;width:9cqw;height:7.5cqw;overflow:visible}
-.fx svg.ltr{left:-14%;animation:ltr 18s linear infinite}
-.fx svg.rtl{left:104%;animation:rtl 20s linear infinite}
+.opening .door{opacity:0}
+.opening .door.l{transform:rotateY(-112deg)}
+.opening .door.r{transform:rotateY(112deg)}
+.fx svg.bird{position:absolute;inset:auto;width:6cqw;height:5cqw;overflow:visible}
 .fx svg.sit{animation:hop 2.6s ease-in-out infinite}
-.wing{transform-origin:30px 26px;animation:flap .5s ease-in-out infinite}
-.sit .wing{animation:flap 2.6s ease-in-out infinite}
-@keyframes ltr{0%{transform:translate(0,0)}35%{transform:translate(42cqw,-5cqw)}70%{transform:translate(84cqw,3cqw)}100%{transform:translate(128cqw,-3cqw)}}
-@keyframes rtl{0%{transform:translate(0,0)}35%{transform:translate(-42cqw,4cqw)}70%{transform:translate(-84cqw,-4cqw)}100%{transform:translate(-128cqw,1cqw)}}
+.wing{transform-origin:30px 26px;animation:flap 2.6s ease-in-out infinite}
 @keyframes hop{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-2cqw)}}
 @keyframes flap{50%{transform:rotate(38deg)}}
 </style>
@@ -117,7 +114,7 @@ function openDoors(){
  chirpStart();
  const cover=$("cover"),pg=cover.querySelector(".pg"),img=pg.querySelector("img"),main=document.querySelector("main");
  if(matchMedia("(prefers-reduced-motion:reduce)").matches){cover.remove();return}
- const d=document.createElement("div");d.className="door";d.append(img.cloneNode());pg.append(d);
+ ["l","r"].forEach(s=>{const d=document.createElement("div");d.className="door "+s;d.append(img.cloneNode());pg.append(d)});
  img.style.visibility="hidden";$("open").remove();
  main.style.filter="blur(14px)";main.offsetWidth;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -150,12 +147,12 @@ function bird(color,mode,style,flip){
  return `<svg class="bird ${mode}" viewBox="0 0 60 50" style="${style}"><g ${flip?'transform="matrix(-1 0 0 1 60 0)"':''}>${legs}<path d="M17 27L3 19q3 7 0 9q5 1 4 7Z" fill="${dark}"/><ellipse cx="32" cy="27" rx="19" ry="15" fill="${body}"/><ellipse cx="36" cy="33" rx="11" ry="8" fill="#fff" opacity=".35"/><path d="M38 13q-1-6 3-8q0 4 2 3q0 3-1 6Z" fill="${dark}"/><circle cx="42" cy="22" r="3" fill="#3a2a20"/><circle cx="43" cy="21" r="1" fill="#fff"/><path d="M49 24l9 3l-9 4Z" fill="#f29a3a"/><circle cx="43" cy="29" r="2.2" fill="#e86a7a" opacity=".5"/><path class="wing" d="M31 24q-17-4-19 8q11 8 21-1Z" fill="${dark}"/></g></svg>`;
 }
 [
- bird("coral","ltr","top:8%")+bird("sun","ltr","top:12%;animation-delay:1.4s"),
- bird("blue","rtl","top:44%;animation-delay:-6s",true)+bird("leaf","sit","left:12%;top:93%"),
- bird("teal","ltr","top:46%;animation-delay:-3s"),
- bird("sun","rtl","top:12%;animation-delay:-9s",true)+bird("coral","rtl","top:45%;animation-delay:2s",true),
- bird("blue","ltr","top:42%;animation-delay:-8s")+bird("leaf","rtl","top:47%;animation-delay:-2s",true)
-].forEach((birds,i)=>layer(pages[i],birds));
+ [["coral",16,92.5],["sun",76,93.5,1]],
+ [["blue",17,92.5],["leaf",75,94,1]],
+ [["teal",16,92],["coral",77,93,1]],
+ [["sun",23,93.5],["blue",76,93,1]],
+ [["leaf",9,94],["teal",86,94,1]]
+].forEach((list,i)=>layer(pages[i],list.map(([c,x,y,flip],n)=>bird(c,"sit",`left:${x}%;top:${y}%;animation-delay:${n*.9+i*.3}s`,flip)).join("")));
 </script>
 </body>
 </html>
