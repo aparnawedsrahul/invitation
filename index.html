@@ -55,14 +55,7 @@ main .pg.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.steam{animation:none}}
 #cover{perspective:1600px;transition:background-color .6s}
 #cover .pg{transform-style:preserve-3d}
-.door{position:absolute;inset:0;transform-origin:0 50%;backface-visibility:hidden;transition:transform 2.6s cubic-bezier(.55,.05,.25,1),opacity .9s 1.9s}
-.door img{display:block;width:100%}
-.door.l img{clip-path:inset(0 33.1% 0 0)}
-.door.r{transform-origin:100% 50%}.door.r img{clip-path:inset(0 0 0 66.9%)}
-#cover.opening{background:transparent;pointer-events:none}
-.opening .door{opacity:0}
-.opening .door.l{transform:rotateY(-112deg)}
-.opening .door.r{transform:rotateY(112deg)}
+#cover.opening{background:transparent;pointer-events:none;transition:opacity .5s 2.7s;opacity:0}
 .fx svg.bird{position:absolute;inset:auto;width:6cqw;height:5cqw;overflow:visible}
 .fx svg.sit{animation:hop 2.6s ease-in-out infinite}
 .wing{transform-origin:30px 26px;animation:flap 2.6s ease-in-out infinite}
@@ -114,14 +107,41 @@ function openDoors(){
  chirpStart();
  const cover=$("cover"),pg=cover.querySelector(".pg"),img=pg.querySelector("img"),main=document.querySelector("main");
  if(matchMedia("(prefers-reduced-motion:reduce)").matches){cover.remove();return}
- ["l","r"].forEach(s=>{const d=document.createElement("div");d.className="door "+s;d.append(img.cloneNode());pg.append(d)});
- img.style.visibility="hidden";$("open").remove();
+ const r=img.getBoundingClientRect(),W=r.width,H=r.height,cv=document.createElement("canvas"),k=Math.min(2,devicePixelRatio||1);
+ cv.width=innerWidth*k;cv.height=innerHeight*k;cv.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%";
+ const c=cv.getContext("2d");c.scale(k,k);
+ function path(pts){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()}
+ function cut(pts,f){const out=[];pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length],a=f(p),b=f(q);if(a>=0)out.push(p);if(a*b<0){const t=a/(a-b);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}});return out}
+ function leaf(x0,x1,dir,t){
+  const w=x1-x0,tilt=w*.55*Math.sin(Math.PI*t)+w*.12,fx=(w+1)-(w+1+w*.12)*t;
+  const X=u=>r.left+(dir>0?x0+u:x1-u),fold=y=>fx+tilt*(1-y/H);
+  const rect=[[0,0],[w,0],[w,H],[0,H]],side=([u,y])=>u-fold(y);
+  const flat=cut(rect,p=>-side(p)),peel=cut(rect,side),P=([u,y])=>[X(u),r.top+y];
+  if(flat.length){c.save();path(flat.map(P));c.clip();c.drawImage(img,r.left,r.top,W,H);c.restore()}
+  if(!peel.length)return;
+  const ax=fold(0),dx=fold(H)-ax,L=dx*dx+H*H;
+  const flap=peel.map(([u,y])=>{const s=((u-ax)*dx+y*H)/L;return[2*(ax+s*dx)-u,2*s*H-y]});
+  const m=fold(H/2),g=c.createLinearGradient(X(m),r.top+H/2,X(m-w*.45),r.top+H/2+w*.45*dx/H);
+  g.addColorStop(0,"#c9b384");g.addColorStop(.12,"#fffaf0");g.addColorStop(.5,"#f3e4c2");g.addColorStop(1,"#e4d0a4");
+  c.save();path(flap.map(P));c.shadowColor="rgba(50,35,5,.4)";c.shadowBlur=28*k;c.shadowOffsetX=-10*dir*k;c.fillStyle=g;c.fill();c.restore();
+ }
+ function draw(t){
+  c.clearRect(0,0,innerWidth,innerHeight);
+  const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,S=W*.669;
+  leaf(0,S,1,e);leaf(S,W,-1,e);
+ }
+ draw(0);cover.append(cv);pg.style.visibility="hidden";
+ let start;
+ requestAnimationFrame(function step(now){
+  start=start||now;const t=Math.min(1,(now-start)/3000);
+  draw(t);if(t<1)requestAnimationFrame(step);
+ });
  main.style.filter="blur(14px)";main.offsetWidth;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   cover.classList.add("opening");
   main.style.transition="filter 2.8s ease-in .5s";main.style.filter="blur(0px)";
  }));
- setTimeout(()=>cover.remove(),2900);
+ setTimeout(()=>cover.remove(),3300);
  setTimeout(()=>{main.style.filter=main.style.transition=""},3600);
 }
 let ac,quiet=false;
@@ -147,11 +167,7 @@ function bird(color,mode,style,flip){
  return `<svg class="bird ${mode}" viewBox="0 0 60 50" style="${style}"><g ${flip?'transform="matrix(-1 0 0 1 60 0)"':''}>${legs}<path d="M17 27L3 19q3 7 0 9q5 1 4 7Z" fill="${dark}"/><ellipse cx="32" cy="27" rx="19" ry="15" fill="${body}"/><ellipse cx="36" cy="33" rx="11" ry="8" fill="#fff" opacity=".35"/><path d="M38 13q-1-6 3-8q0 4 2 3q0 3-1 6Z" fill="${dark}"/><circle cx="42" cy="22" r="3" fill="#3a2a20"/><circle cx="43" cy="21" r="1" fill="#fff"/><path d="M49 24l9 3l-9 4Z" fill="#f29a3a"/><circle cx="43" cy="29" r="2.2" fill="#e86a7a" opacity=".5"/><path class="wing" d="M31 24q-17-4-19 8q11 8 21-1Z" fill="${dark}"/></g></svg>`;
 }
 [
- [["coral",16,92.5],["sun",76,93.5,1]],
- [["blue",17,92.5],["leaf",75,94,1]],
- [["teal",16,92],["coral",77,93,1]],
- [["sun",23,93.5],["blue",76,93,1]],
- [["leaf",9,94],["teal",86,94,1]]
+ [["coral",16,92.5],["sun",76,93.5,1]]
 ].forEach((list,i)=>layer(pages[i],list.map(([c,x,y,flip],n)=>bird(c,"sit",`left:${x}%;top:${y}%;animation-delay:${n*.9+i*.3}s`,flip)).join("")));
 </script>
 </body>
